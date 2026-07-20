@@ -1,7 +1,7 @@
 [project]
-name = "beam-dataflow-sandbox"
-version = "0.1.0"
-description = "Synthetic-only Apache Beam / Google Cloud Dataflow sandbox demo. Not connected to Cyberbiz."
+name = "beam-pipeline-toolkit-repo"
+version = "0.2.0"
+description = "beam_pipeline_toolkit: a reusable Apache Beam pipeline framework + Dataflow control-plane API, plus a demo/ dashboard built on top of it."
 requires-python = ">=3.11"
 readme = "README.md"
 

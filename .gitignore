@@ -16,6 +16,7 @@ build/
 *.sqlite
 .idea/
 .vscode/
+*.egg-info/
 
 # --- pipeline-java/ (Maven build output) -----------------------------------
 pipeline-java/target/
