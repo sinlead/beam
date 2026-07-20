@@ -14,6 +14,8 @@ from typing import NamedTuple, Optional
 
 
 class SessionRecord(NamedTuple):
+    """A daily session-count record for one shop."""
+
     shop_id: str
     metric_date: str
     sessions_count: Optional[int]
@@ -21,6 +23,8 @@ class SessionRecord(NamedTuple):
 
 
 class OrderRecord(NamedTuple):
+    """A single e-commerce order, as reported by the source system."""
+
     shop_id: str
     order_id: str
     order_date: str
@@ -31,6 +35,8 @@ class OrderRecord(NamedTuple):
 
 
 class CustomerRecord(NamedTuple):
+    """A customer registration event for one shop."""
+
     shop_id: str
     customer_id: str
     created_at: str

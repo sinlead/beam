@@ -20,6 +20,7 @@ NormalizeFn = Callable[[dict], dict]
 
 
 def _identity(record: dict) -> dict:
+    """Default no-op ``normalize_fn``: return the record unchanged."""
     return record
 
 
@@ -31,11 +32,13 @@ class ParseNormalizeDoFn(beam.DoFn):
     """
 
     def __init__(self, *, metrics_namespace: str, normalize_fn: NormalizeFn = _identity) -> None:
+        """Store the caller's normalize function and set up per-namespace counters."""
         self._normalize_fn = normalize_fn
         self._parsed_counter = beam.metrics.Metrics.counter(metrics_namespace, "messages_parsed")
         self._failed_counter = beam.metrics.Metrics.counter(metrics_namespace, "messages_unparseable")
 
     def process(self, element: Any) -> Iterable[Any]:
+        """Decode and JSON-parse one raw message, routing failures to the unparseable tag."""
         raw = element
         if isinstance(raw, (bytes, bytearray)):
             raw = raw.decode("utf-8", errors="strict")
@@ -60,11 +63,13 @@ class ParseNormalize(beam.PTransform):
     """Composite PARSE_NORMALIZE transform with tagged parsed/unparseable output."""
 
     def __init__(self, *, metrics_namespace: str, normalize_fn: NormalizeFn = _identity) -> None:
+        """Store the metrics namespace and caller-supplied normalize function."""
         super().__init__()
         self._metrics_namespace = metrics_namespace
         self._normalize_fn = normalize_fn
 
     def expand(self, pcoll):
+        """Wire the ParseNormalizeDoFn with tagged parsed/unparseable outputs."""
         return pcoll | "ParseNormalizeDoFn" >> beam.ParDo(
             ParseNormalizeDoFn(metrics_namespace=self._metrics_namespace, normalize_fn=self._normalize_fn)
         ).with_outputs(TAG_UNPARSEABLE, main=TAG_PARSED)

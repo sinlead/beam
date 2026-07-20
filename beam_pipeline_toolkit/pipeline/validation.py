@@ -25,9 +25,12 @@ ValidateFn = Callable[[dict], "tuple[bool, Optional[str]]"]
 
 
 class ValidateDoFn(beam.DoFn):
+    """Beam DoFn that applies the caller's ``validate_fn`` and tags each record valid/invalid."""
+
     def __init__(
         self, *, metrics_namespace: str, validate_fn: ValidateFn, record_kind_field: str = "event_type"
     ) -> None:
+        """Store the caller's validate function and lazily-populated per-kind counter caches."""
         self._validate_fn = validate_fn
         self._record_kind_field = record_kind_field
         self._metrics_namespace = metrics_namespace
@@ -35,11 +38,13 @@ class ValidateDoFn(beam.DoFn):
         self._invalid_counters: "dict[str, Any]" = {}
 
     def _counter(self, cache: dict, kind: str, suffix: str):
+        """Return the counter for ``kind``, creating and caching it on first use."""
         if kind not in cache:
             cache[kind] = beam.metrics.Metrics.counter(self._metrics_namespace, f"{kind}_events_{suffix}")
         return cache[kind]
 
     def process(self, event: dict) -> Iterable[TaggedOutput]:
+        """Validate one event, incrementing the matching valid/invalid counter."""
         is_valid, reason_code = self._validate_fn(event)
         kind = str(event.get(self._record_kind_field, "unknown"))
         if is_valid:
@@ -58,12 +63,14 @@ class Validate(beam.PTransform):
     def __init__(
         self, *, metrics_namespace: str, validate_fn: ValidateFn, record_kind_field: str = "event_type"
     ) -> None:
+        """Store the metrics namespace and caller-supplied validate function."""
         super().__init__()
         self._metrics_namespace = metrics_namespace
         self._validate_fn = validate_fn
         self._record_kind_field = record_kind_field
 
     def expand(self, pcoll):
+        """Wire the ValidateDoFn with tagged valid/invalid outputs."""
         return pcoll | "ValidateDoFn" >> beam.ParDo(
             ValidateDoFn(
                 metrics_namespace=self._metrics_namespace,

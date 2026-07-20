@@ -16,6 +16,7 @@ class BaseToolkitPipelineOptions(PipelineOptions):
 
     @classmethod
     def _add_argparse_args(cls, parser) -> None:
+        """Register local-mode, cloud-mode, and cloud-confirmation-gate CLI flags."""
         # --- Local (DirectRunner) mode -------------------------------------
         parser.add_argument(
             "--input_jsonl", default=None, help="Local path to a source JSONL file (local mode only)."

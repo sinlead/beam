@@ -59,6 +59,7 @@ DEFAULT_ALLOWED_STATUSES = frozenset({STATUS_PASS, STATUS_WARNING, STATUS_COMPLE
 
 
 def default_schema(metrics_namespace: str = "ecommerce_pipeline") -> PipelineSchema:
+    """Return the default e-commerce ``PipelineSchema`` with this module's stage/status vocabulary."""
     return PipelineSchema(
         metrics_namespace=metrics_namespace,
         allowed_stages=DEFAULT_ALLOWED_STAGES,
@@ -67,10 +68,12 @@ def default_schema(metrics_namespace: str = "ecommerce_pipeline") -> PipelineSch
 
 
 def _key_by_shop_date(event: dict) -> tuple:
+    """Group-by key: one group per (run_id, shop_id, metric_date)."""
     return (event.get("run_id", "UNKNOWN"), event.get("shop_id", "UNKNOWN"), event.get("metric_date", "UNKNOWN"))
 
 
 def _origin_for(event: dict) -> str:
+    """Classify a valid event as session/customer/order for downstream grouping."""
     event_type = event.get("event_type")
     if event_type == "session":
         return ORIGIN_SESSION
@@ -91,6 +94,7 @@ def build_outcome_fn_factory(
     """
 
     def build_outcome(key: tuple, records: "list[dict]") -> "dict[str, Any]":
+        """Compute the metric row, telemetry timeline, and invalid summary for one group."""
         run_id, shop_id, metric_date = key
 
         sessions = [r for r in records if r.get("_origin") == ORIGIN_SESSION]
@@ -105,6 +109,7 @@ def build_outcome_fn_factory(
         sessions_count = sum(int(s.get("sessions_count") or 0) for s in kept_sessions)
         registered_members = len(customers)
         order_count = len(orders_eligible)
+        # str() first: Decimal(float) would bake in binary floating-point error.
         revenue = sum((Decimal(str(o["total_price"])) for o in orders_eligible), Decimal("0"))
 
         invalid_record_count = duplicate_count + len(invalid_structural)

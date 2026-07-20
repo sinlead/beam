@@ -40,6 +40,7 @@ class SafetyViolation(ValueError):
     """Raised when a forbidden key is found anywhere in an object graph."""
 
     def __init__(self, key_path: str, matched_substring: str):
+        """Record the offending key path and the substring it matched."""
         self.key_path = key_path
         self.matched_substring = matched_substring
         super().__init__(
@@ -64,10 +65,12 @@ class LeakGuard:
         forbidden_substrings: Iterable[str] = DEFAULT_FORBIDDEN_KEY_SUBSTRINGS,
         allowed_key_exceptions: Iterable[str] = (),
     ) -> None:
+        """Configure the guard with a forbidden-substring list and key allow-list."""
         self.forbidden_substrings = tuple(forbidden_substrings)
         self.allowed_key_exceptions = frozenset(allowed_key_exceptions)
 
     def _check_key(self, key: str, path: str) -> None:
+        """Raise ``SafetyViolation`` if ``key`` matches a forbidden substring and isn't allow-listed."""
         if key in self.allowed_key_exceptions:
             return
         lowered = key.lower()

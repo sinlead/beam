@@ -25,6 +25,8 @@ class ReadOnlyCloudAccessError(RuntimeError):
 
 @dataclass(frozen=True)
 class DataflowJobSummary:
+    """Read-only snapshot of one real Dataflow job's metadata."""
+
     job_name: str
     job_id_short: str
     region: str
@@ -38,12 +40,15 @@ class DataflowJobSummary:
 
 @dataclass(frozen=True)
 class DataflowCounterValue:
+    """One named custom Beam counter's value as read from the Dataflow API, if found."""
+
     name: str
     value: Optional[int]
     found: bool
 
 
 def _authorized_session():
+    """Return an ADC-authenticated session, wrapping auth failures as ``ReadOnlyCloudAccessError``."""
     try:
         return get_authorized_session()
     except CloudAccessError as exc:
@@ -51,11 +56,13 @@ def _authorized_session():
 
 
 def job_url(project: str, region: str, job_id: str, *, metrics: bool = False) -> str:
+    """Return the Dataflow REST API URL for one job, or its ``/metrics`` sub-resource."""
     base = f"https://dataflow.googleapis.com/v1b3/projects/{project}/locations/{region}/jobs/{job_id}"
     return f"{base}/metrics" if metrics else base
 
 
 def console_url(project: str, region: str, job_id: str) -> str:
+    """Return the Cloud Console URL for one Dataflow job."""
     return f"https://console.cloud.google.com/dataflow/jobs/{region}/{job_id}?project={project}"
 
 
@@ -108,6 +115,7 @@ def extract_user_counter(metrics_json: "dict[str, Any]", name: str, *, namespace
             continue
         if namespace is not None:
             context = metric_name.get("context", {})
+            # Namespace key differs by Beam SDK/runner version -- check both.
             metric_namespace = context.get("namespace") or context.get("original_name", "")
             if metric_namespace and namespace not in str(metric_namespace):
                 continue

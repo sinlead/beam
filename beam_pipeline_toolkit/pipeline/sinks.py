@@ -29,6 +29,7 @@ def write_jsonl(path: Path, records: "Iterable[dict[str, Any]]") -> int:
 
 
 def read_jsonl(path: Path) -> "list[dict[str, Any]]":
+    """Read a local JSONL file into a list of dicts."""
     records: "list[dict[str, Any]]" = []
     with path.open("r", encoding="utf-8") as handle:
         for line in handle:

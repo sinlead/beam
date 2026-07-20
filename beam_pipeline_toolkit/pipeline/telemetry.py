@@ -40,6 +40,7 @@ def build_telemetry_event(
     event_time: Optional[str] = None,
     **extra: Any,
 ) -> "dict[str, Any]":
+    """Build and leak-check one sanitized telemetry event, validating stage/status against ``schema``."""
     if stage not in schema.allowed_stages:
         raise ValueError(f"Unknown telemetry stage: {stage}")
     if status not in schema.allowed_statuses:

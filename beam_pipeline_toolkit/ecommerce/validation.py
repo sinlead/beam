@@ -27,6 +27,7 @@ def build_validate_fn(
     """
 
     def validate_event(event: dict) -> "tuple[bool, Optional[str]]":
+        """Check required fields, date validity, and session/order range rules."""
         for field in required_fields:
             if field not in event or event[field] is None:
                 return False, REASON_MISSING_FIELD

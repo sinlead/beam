@@ -48,10 +48,14 @@ def tag_origin(event: dict, origin: str) -> dict:
 
 
 class KeyByDoFn(beam.DoFn):
+    """Beam DoFn that tags each record with its group-by key via the caller's ``key_fn``."""
+
     def __init__(self, key_fn: KeyFn) -> None:
+        """Store the caller-supplied key function."""
         self._key_fn = key_fn
 
     def process(self, event: dict) -> Iterable[tuple]:
+        """Yield ``(key, event)`` for downstream ``GroupByKey``."""
         yield self._key_fn(event), event
 
 
@@ -63,6 +67,7 @@ class BuildOutcomeDoFn(beam.DoFn):
     """
 
     def __init__(self, *, metrics_namespace: str, build_outcome_fn: BuildOutcomeFn) -> None:
+        """Store the caller's outcome builder and set up per-namespace counters."""
         self._build_outcome_fn = build_outcome_fn
         self._outcomes_built = beam.metrics.Metrics.counter(metrics_namespace, "outcomes_built")
         self._telemetry_events_emitted = beam.metrics.Metrics.counter(
@@ -70,6 +75,7 @@ class BuildOutcomeDoFn(beam.DoFn):
         )
 
     def process(self, keyed_group: tuple) -> Iterable[TaggedOutput]:
+        """Build and emit one group's metrics/telemetry/invalid_summary outputs, each leak-checked."""
         key, records = keyed_group
         outcome = self._build_outcome_fn(key, list(records))
 
@@ -94,12 +100,14 @@ class AggregateAndEmit(beam.PTransform):
     """Composite AGGREGATE transform: key -> group -> pluggable outcome."""
 
     def __init__(self, *, metrics_namespace: str, key_fn: KeyFn, build_outcome_fn: BuildOutcomeFn) -> None:
+        """Store the metrics namespace and caller-supplied key/outcome functions."""
         super().__init__()
         self._metrics_namespace = metrics_namespace
         self._key_fn = key_fn
         self._build_outcome_fn = build_outcome_fn
 
     def expand(self, pcoll):
+        """Wire KeyBy -> GroupByKey -> BuildOutcome into the pipeline graph."""
         return (
             pcoll
             | "KeyBy" >> beam.ParDo(KeyByDoFn(self._key_fn))

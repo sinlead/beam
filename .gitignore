@@ -17,12 +17,3 @@ build/
 .idea/
 .vscode/
 *.egg-info/
-
-# --- pipeline-java/ (Maven build output) -----------------------------------
-pipeline-java/target/
-
-# --- pipeline-go/ (compiled binaries -- go.mod/go.sum are kept) ------------
-pipeline-go/languagebenchmark
-pipeline-go/languagebenchmark.exe
-pipeline-go/cmd/languagebenchmark/languagebenchmark
-pipeline-go/cmd/languagebenchmark/languagebenchmark.exe
