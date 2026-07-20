@@ -29,7 +29,6 @@ from app.cloud_evidence_models import (
     NOT_AVAILABLE_FROM_DATAFLOW,
     CloudEvidenceStatus,
     CloudMetricRow,
-    CloudPiiHashRow,
     CloudRunSummary,
     CloudTelemetryEvent,
     DashboardMode,
@@ -83,10 +82,6 @@ class ReadOnlyCloudAccessError(RuntimeError):
 
 class UnknownRunId(RuntimeError):
     """Raised when a requested run_id is not present in the backend's own list."""
-
-
-class PiiHashEvidenceNotConfigured(RuntimeError):
-    """Raised when BQ_PII_HASH_TABLE is not set -- this evidence is opt-in."""
 
 
 @dataclass(frozen=True)
@@ -258,51 +253,6 @@ def _fetch_run_timeline_rows(run_id: str, settings: Settings) -> list[CloudTelem
         )
         for row in rows
     ]
-
-
-def get_run_pii_hash_evidence(run_id: str, settings: Settings) -> list[CloudPiiHashRow]:
-    """Returns the sanitized demo_pii_hash_events rows for one allowlisted run_id.
-
-    See ``get_run_metrics`` docstring for the allowlist-gate rationale.
-    Raises ``PiiHashEvidenceNotConfigured`` if ``BQ_PII_HASH_TABLE`` is not
-    set -- this evidence table is optional/opt-in (see
-    ``infra/bigquery_schema.sql``), unlike demo_metrics/demo_run_events.
-    """
-    if run_id not in _known_run_ids(settings):
-        raise UnknownRunId(run_id)
-    return _fetch_run_pii_hash_rows(run_id, settings)
-
-
-def _fetch_run_pii_hash_rows(run_id: str, settings: Settings) -> list[CloudPiiHashRow]:
-    """Parameterized, bounded demo_pii_hash_events query -- no allowlist gate.
-
-    See ``_fetch_run_metrics_rows`` docstring for when this is safe to call
-    directly (trusted, backend-generated run_id only, e.g. the live demo).
-    """
-    if not settings.bq_pii_hash_table:
-        raise PiiHashEvidenceNotConfigured()
-
-    from google.cloud import bigquery
-
-    table = f"{settings.gcp_project_id}.{settings.bq_dataset}.{settings.bq_pii_hash_table}"
-    query = f"""
-        SELECT run_id, scenario, synthetic_shop_id, metric_date, sequence,
-               pii_kind, hash_algorithm, hash_value, hashed_at
-        FROM `{table}`
-        WHERE run_id = @run_id
-        ORDER BY sequence
-        LIMIT {_TIMELINE_ROW_LIMIT}
-    """
-    job_config = bigquery.QueryJobConfig(
-        query_parameters=[bigquery.ScalarQueryParameter("run_id", "STRING", run_id)]
-    )
-    try:
-        client = _bigquery_client(settings)
-        rows = [_row_to_safe_dict(row) for row in client.query(query, job_config=job_config).result()]
-    except Exception as exc:  # noqa: BLE001
-        raise BigQueryEvidenceUnavailable("Could not read demo_pii_hash_events evidence.") from exc
-
-    return [CloudPiiHashRow(**row) for row in rows]
 
 
 # --- Read-only Dataflow API -------------------------------------------------

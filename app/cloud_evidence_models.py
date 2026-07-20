@@ -34,7 +34,6 @@ class ErrorCategory(str, Enum):
     NO_RUNS_FOUND = "NO_RUNS_FOUND"
     READ_ONLY_CLOUD_ACCESS_DENIED = "READ_ONLY_CLOUD_ACCESS_DENIED"
     UNKNOWN_RUN_ID = "UNKNOWN_RUN_ID"
-    PII_HASH_EVIDENCE_NOT_CONFIGURED = "PII_HASH_EVIDENCE_NOT_CONFIGURED"
 
 
 #: Sentinel used whenever a Dataflow custom counter was not returned by
@@ -138,18 +137,3 @@ class DataflowMetricsResponse(BaseModel):
 class CloudEvidenceError(BaseModel):
     category: ErrorCategory
     message: str
-
-
-class CloudPiiHashRow(BaseModel):
-    """One real, BigQuery-confirmed row from the PII encryption-in-flight
-    demo's optional cloud table. Hash only -- see pipeline.pii_hash_demo."""
-
-    run_id: str
-    scenario: str
-    synthetic_shop_id: int
-    metric_date: str
-    sequence: int
-    pii_kind: str
-    hash_algorithm: str
-    hash_value: str
-    hashed_at: str

@@ -11,13 +11,8 @@ import json
 from typing import Any
 
 from app.settings import Settings
-from pipeline.pii_hash_demo import generate_pii_demo_records
 from shared.safety import assert_cloud_gates_open, assert_safe
-from shared.scenario_models import (
-    SCENARIO_METRIC_DATE,
-    SCENARIO_SHOP_ID,
-    ScenarioName,
-)
+from shared.scenario_models import ScenarioName
 from shared.synthetic_events import generate_scenario_events
 
 
@@ -47,16 +42,7 @@ def publish_scenario_events(scenario: ScenarioName, run_id: str, settings: Setti
     from google.cloud import pubsub_v1  # deferred import: never constructed unless gated
 
     events = generate_scenario_events(scenario, run_id)
-    # Two mock PII encryption-demo records ride alongside the scenario's own
-    # events on the same topic; pipeline.main.build_pipeline splits them off
-    # by event_type before Validate, so they never affect scenario metrics.
-    pii_demo_records = generate_pii_demo_records(
-        run_id=run_id,
-        scenario=scenario.value,
-        synthetic_shop_id=SCENARIO_SHOP_ID[scenario],
-        metric_date=SCENARIO_METRIC_DATE[scenario],
-    )
-    records = [event.model_dump(mode="json") for event in events] + pii_demo_records
+    records = [event.model_dump(mode="json") for event in events]
     publisher = pubsub_v1.PublisherClient()
     topic_path = _input_topic_path(settings)
 

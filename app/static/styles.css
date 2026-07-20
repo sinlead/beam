@@ -226,12 +226,6 @@ button:disabled {
   display: none !important;
 }
 
-.pii-demo-panel {
-  border-top: 1px dashed var(--border);
-  margin-top: 1.5rem;
-  padding-top: 1rem;
-}
-
 .kv-table {
   border-collapse: collapse;
   width: 100%;
@@ -666,19 +660,6 @@ button:disabled {
 .evidence-bigquery-output h2 {
   margin-top: 0;
   font-size: 1rem;
-}
-
-/* ==========================================================================
-   Throughput Benchmark tab -- reuses .live-demo-panel/.live-demo-controls/
-   .live-demo-status-grid/.evidence-timeline/.timeline-table/.disclaimer/
-   .empty-state/.badge.* as-is (same visual language as the live demo and
-   evidence tabs). Only the stop button's distinct color needs a new rule,
-   since #live-demo-stop-button's existing rule is ID-scoped.
-   ========================================================================== */
-
-#benchmark-stop-button {
-  background: var(--bad);
-  color: #200;
 }
 
 /* Focus visibility for all interactive controls */

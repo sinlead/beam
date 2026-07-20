@@ -7,7 +7,6 @@ a simulation.
 """
 from __future__ import annotations
 
-import itertools
 import json
 import uuid
 from datetime import datetime, timezone
@@ -18,7 +17,6 @@ from app.api_models import RunSummary
 from app.settings import RUNTIME_DIR
 from pipeline.event_schema import RUN_STATE_FAILED
 from pipeline.main import run_local
-from pipeline.pii_hash_demo import generate_pii_demo_records
 from pipeline.run_manifest import RunManifest
 from pipeline.sinks import read_jsonl, write_jsonl
 from shared.scenario_models import SCENARIO_METRIC_DATE, SCENARIO_SHOP_ID, RunMode, ScenarioName
@@ -42,19 +40,10 @@ def create_local_run(scenario: ScenarioName) -> RunSummary:
     run_dir.mkdir(parents=True, exist_ok=True)
 
     events = generate_scenario_events(scenario, run_id)
-    pii_demo_records = generate_pii_demo_records(
-        run_id=run_id,
-        scenario=scenario.value,
-        synthetic_shop_id=SCENARIO_SHOP_ID[scenario],
-        metric_date=SCENARIO_METRIC_DATE[scenario],
-    )
     input_path = run_dir / "input_events.jsonl"
     write_jsonl(
         input_path,
-        itertools.chain(
-            (event.model_dump(mode="json") for event in events),
-            pii_demo_records,
-        ),
+        (event.model_dump(mode="json") for event in events),
     )
 
     status = RUN_STATE_FAILED
@@ -132,12 +121,3 @@ def get_local_telemetry(run_id: str) -> Optional[list[dict]]:
     events = read_jsonl(path)
     events.sort(key=lambda event: event.get("sequence", 0))
     return events
-
-
-def get_local_pii_hash_demo(run_id: str) -> Optional[list[dict]]:
-    path = _run_dir(run_id) / "pii_hash_demo.jsonl"
-    if not path.is_file():
-        return None
-    records = read_jsonl(path)
-    records.sort(key=lambda record: record.get("sequence", 0))
-    return records

@@ -53,7 +53,6 @@ REQUIRED_FILES = [
     "pipeline/run_manifest.py",
     "pipeline/pii_hash.py",
     "pipeline/pii_hash_demo.py",
-    "app/pii_demo_service.py",
     "shared/synthetic_events.py",
     "shared/scenario_models.py",
     "shared/safety.py",

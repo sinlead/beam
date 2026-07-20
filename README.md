@@ -302,8 +302,6 @@ mode never needs cloud configuration to work.
 beam-dataflow-sandbox/            (this project, built at the repo root)
 ├── app/            FastAPI dashboard + scenario publisher backend
 ├── pipeline/       Shared Apache Beam pipeline (DirectRunner today, DataflowRunner later)
-├── pipeline-java/  Standalone Maven project: Java-SDK leg of the Language Benchmark tab
-├── pipeline-go/    Standalone Go module: Go-SDK leg of the Language Benchmark tab
 ├── shared/         Synthetic event schema, generators, and the safety validator
 ├── scripts/        Local demo/dashboard runners + gated cloud scripts
 ├── infra/          Cloud setup plans (BigQuery/Pub/Sub/IAM/Dataflow/cost) -- not executed
@@ -312,6 +310,5 @@ beam-dataflow-sandbox/            (this project, built at the repo root)
 └── runtime/        Generated local run artifacts (gitignored except README/.gitkeep)
 ```
 
-See `docs/throughput_benchmark_runbook.md` and
-`docs/language_benchmark_runbook.md` for the Throughput Benchmark and
-Language Benchmark dashboard tabs (both disabled by default).
+See `docs/live_dataflow_demo_runbook.md` for the Live Dataflow Demo
+dashboard tab (disabled by default).

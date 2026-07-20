@@ -61,11 +61,6 @@ def submit_live_demo_job(*, scenario: ScenarioName, settings: Settings) -> dict[
     telemetry_topic = f"projects/{project}/topics/{settings.pubsub_telemetry_topic}"
     metrics_table = f"{project}:{settings.bq_dataset}.{settings.bq_metrics_table}"
     run_events_table = f"{project}:{settings.bq_dataset}.{settings.bq_run_events_table}"
-    pii_hash_table = (
-        f"{project}:{settings.bq_dataset}.{settings.bq_pii_hash_table}"
-        if settings.bq_pii_hash_table
-        else None
-    )
     job_name = build_live_demo_job_name(scenario)
 
     try:
@@ -82,8 +77,6 @@ def submit_live_demo_job(*, scenario: ScenarioName, settings: Settings) -> dict[
             max_num_workers=1,
             job_name=job_name,
             service_account_email=settings.dataflow_worker_service_account,
-            pii_hash_table=pii_hash_table,
-            pii_hmac_key=settings.pii_demo_hmac_key,
         )
     except Exception as exc:  # noqa: BLE001 - never leak library internals to the API layer
         raise CloudSubmissionUnavailable("Could not submit the Dataflow job.") from exc

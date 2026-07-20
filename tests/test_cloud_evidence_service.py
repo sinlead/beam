@@ -12,12 +12,10 @@ import pytest
 from app.cloud_job_registry import JobRegistryEntry
 from app.dataflow_evidence_service import (
     BigQueryEvidenceUnavailable,
-    PiiHashEvidenceNotConfigured,
     UnknownRunId,
     get_dataflow_job_metrics,
     get_dataflow_job_summary,
     get_run_metrics,
-    get_run_pii_hash_evidence,
     get_run_timeline,
     is_job_running,
     list_known_runs,
@@ -206,58 +204,6 @@ def test_bigquery_failures_are_wrapped_safely():
     ):
         with pytest.raises(BigQueryEvidenceUnavailable):
             list_known_runs(settings)
-
-
-def test_get_run_pii_hash_evidence_rejects_unknown_run_id():
-    settings = _settings()
-    with mock.patch("app.dataflow_evidence_service.list_known_runs", return_value=[]):
-        with pytest.raises(UnknownRunId):
-            get_run_pii_hash_evidence("does-not-exist", settings)
-
-
-def test_get_run_pii_hash_evidence_not_configured_by_default():
-    """BQ_PII_HASH_TABLE is opt-in: unset by default, so this evidence is
-    reported as not-configured rather than attempting a BigQuery call."""
-    settings = _settings()  # bq_pii_hash_table defaults to None
-    with mock.patch(
-        "app.dataflow_evidence_service.list_known_runs",
-        return_value=[mock.Mock(run_id="run-1")],
-    ):
-        with pytest.raises(PiiHashEvidenceNotConfigured):
-            get_run_pii_hash_evidence("run-1", settings)
-
-
-def test_get_run_pii_hash_evidence_queries_configured_table():
-    settings = _settings(bq_pii_hash_table="demo_pii_hash_events")
-    fake_client = FakeBigQueryClient(
-        [
-            FakeRow(
-                {
-                    "run_id": "run-1",
-                    "scenario": "healthy_shadow_run",
-                    "synthetic_shop_id": 90001,
-                    "metric_date": "2026-07-01",
-                    "sequence": 1,
-                    "pii_kind": "phone_number",
-                    "hash_algorithm": "sha256",
-                    "hash_value": "abc123",
-                    "hashed_at": "2026-07-01T00:00:00+00:00",
-                }
-            )
-        ]
-    )
-    with mock.patch(
-        "app.dataflow_evidence_service.list_known_runs",
-        return_value=[mock.Mock(run_id="run-1")],
-    ), mock.patch(
-        "app.dataflow_evidence_service._bigquery_client", return_value=fake_client
-    ):
-        rows = get_run_pii_hash_evidence("run-1", settings)
-
-    assert len(rows) == 1
-    assert rows[0].hash_value == "abc123"
-    assert "sandbox-project.beam_sandbox_demo.demo_pii_hash_events" in fake_client.last_query
-    assert "ORDER BY sequence" in fake_client.last_query
 
 
 def test_row_with_forbidden_key_is_rejected():

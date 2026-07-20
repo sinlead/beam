@@ -121,35 +121,3 @@ A live demo starts a **billable streaming Dataflow job**. Click
 automatically if you forget, but do not rely on it -- stop the job
 yourself right after the demo.
 
-## 10. PII encryption-in-flight demo in the real cloud pipeline
-
-The dashboard's "Try It: PII Encryption-in-Flight Demo" panel and the
-per-run "PII Encryption-in-Flight" table (both on the Local DirectRunner
-Evidence tab) work with no configuration -- they run the real
-`pipeline.pii_hash_demo.PiiHashDemo` Beam transform locally via
-DirectRunner. Every local run and every live-demo cloud run also passes
-two mock records (a fake phone number, a fake name) through this exact
-same transform branch; only the resulting SHA-256 (or HMAC-SHA-256) hash
-survives, never the source value.
-
-`demo_pii_hash_events` has been created in this sandbox's real BigQuery
-dataset and `BQ_PII_HASH_TABLE` is set, so every **new** live demo job
-from now on writes the hash to real BigQuery too (see the "PII
-Encryption-in-Flight (real BigQuery)" section on the Real Dataflow
-Evidence tab). This was an explicit opt-in step (see git/session history
-for when it was activated) -- leaving `BQ_PII_HASH_TABLE` unset in a
-fresh clone keeps every other cloud feature, including the live demo,
-working exactly as it did before this feature existed.
-
-### How to point this out to a non-technical audience
-
-After starting a live demo, click **Open native Dataflow job** (Real
-Dataflow Evidence tab) to open Google's own Dataflow Console page for
-that job -- this is Google's UI, not this dashboard's. In the job graph,
-look for the step named **`EncryptPiiWithSha256`**. That box is the
-actual Beam/Dataflow transform that hashes the mock PII value inside the
-running pipeline, in GCP, before anything reaches BigQuery -- clicking it
-shows real element counts (2 in, 2 out) confirmed by Google, not by this
-dashboard. The step immediately after it, **`WriteSha256HashToBigQuery`**,
-is the one that persists only the hash. Neither step ever has "source
-value" as an output -- that's the point being demonstrated.
