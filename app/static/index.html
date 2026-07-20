@@ -1,0 +1,691 @@
+<title>Beam / Dataflow Sandbox Dashboard</title>
+<link rel="stylesheet" href="/static/styles.css" />
+
+<div class="banner">
+  SYNTHETIC SANDBOX ONLY &mdash; not connected to Cyberbiz, its data, or its credentials.
+</div>
+
+<header class="app-header">
+  <h1>Beam / Dataflow Sandbox Dashboard</h1>
+  <nav class="mode-tabs">
+    <button id="tab-local" class="mode-tab active" type="button" aria-controls="local-main-layout">
+      Local DirectRunner Evidence
+    </button>
+    <button id="tab-cloud" class="mode-tab" type="button" aria-controls="cloud-main-layout">
+      Real Dataflow Evidence
+    </button>
+    <button id="tab-benchmark" class="mode-tab" type="button" aria-controls="benchmark-main-layout">
+      Throughput Benchmark
+    </button>
+    <button id="tab-language-benchmark" class="mode-tab" type="button" aria-controls="language-benchmark-main-layout">
+      Language Benchmark
+    </button>
+    <button id="tab-continuous-query" class="mode-tab" type="button" aria-controls="continuous-query-main-layout">
+      Continuous Query Demo
+    </button>
+  </nav>
+</header>
+
+<!-- ============================= LOCAL MODE ============================= -->
+<main class="layout" id="local-main-layout">
+  <aside class="explanation-rail" id="explanation-rail">
+    <h2>Explanation Rail</h2>
+    <p class="rail-hint">
+      Run a scenario to see actual pipeline telemetry explained here, moment
+      by moment.
+    </p>
+    <div id="rail-entries"></div>
+  </aside>
+
+  <section class="main-panel">
+    <div class="controls">
+      <label for="scenario-select">Scenario</label>
+      <select id="scenario-select"></select>
+      <button id="run-button" type="button">Run Local DirectRunner Demo</button>
+      <span id="run-status" class="run-status" aria-live="polite"></span>
+    </div>
+
+    <div id="run-details" class="run-details hidden">
+      <h2>Run Details</h2>
+      <table class="kv-table" id="run-details-table"></table>
+
+      <h2>Sandbox x1&ndash;x6 Metrics</h2>
+      <table class="kv-table" id="metrics-table"></table>
+
+      <h2>Invalid / Reconciliation Summary</h2>
+      <table class="kv-table" id="summary-table"></table>
+
+      <h2>Sanitized Event Timeline</h2>
+      <table class="timeline-table" id="timeline-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Stage</th>
+            <th>Event Type</th>
+            <th>Count Delta</th>
+            <th>Status</th>
+            <th>Reason</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <h2>PII Encryption-in-Flight (this run)</h2>
+      <p class="rail-hint">
+        Two mock sensitive values (a fake phone number, a fake name) rode
+        through this same pipeline run. Only their hash reached this run's
+        output &mdash; the source value was dropped inside the pipeline before
+        any sink.
+      </p>
+      <table class="timeline-table" id="run-pii-hash-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Kind</th>
+            <th>Algorithm</th>
+            <th>Hash (source value never persisted)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <section class="pii-demo-panel" aria-label="PII Encryption-in-Flight Demo">
+      <h2>Try It: PII Encryption-in-Flight Demo</h2>
+      <p class="rail-hint">
+        Type a mock sensitive value below (never a real one) and pick an
+        algorithm. The value is sent through the real Beam
+        <code>PiiHashDemo</code> transform &mdash; the same transform every
+        pipeline run above uses &mdash; and only the resulting hash is shown.
+        Nothing you enter here is saved to disk or BigQuery. Run it again with
+        the same input and same algorithm: you'll get the exact same hash
+        every time (deterministic), but there is no way to go from the hash
+        back to your original value (one-way).
+      </p>
+      <div class="controls">
+        <label for="pii-kind-select">Kind</label>
+        <select id="pii-kind-select">
+          <option value="phone_number">Phone Number (mock)</option>
+          <option value="person_name">Full Name (mock)</option>
+        </select>
+        <label for="pii-value-input">Value</label>
+        <input id="pii-value-input" type="text" value="+1-555-0142" autocomplete="off" />
+        <label for="pii-algorithm-select">Algorithm</label>
+        <select id="pii-algorithm-select"></select>
+        <button id="pii-try-button" type="button">Run through pipeline</button>
+        <span id="pii-try-status" class="run-status" aria-live="polite"></span>
+      </div>
+      <table class="kv-table hidden" id="pii-try-result-table"></table>
+    </section>
+
+    <div id="past-runs">
+      <h2>Past Local Runs</h2>
+      <table class="timeline-table" id="past-runs-table">
+        <thead>
+          <tr>
+            <th>Run ID</th>
+            <th>Scenario</th>
+            <th>Shop</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Invalid</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- ========================= REAL DATAFLOW EVIDENCE ======================= -->
+<main class="cloud-layout hidden" id="cloud-main-layout">
+  <section class="live-demo-panel" aria-label="Live Dataflow Demo Control Panel">
+    <div class="live-demo-title">REAL DATAFLOW LIVE DEMO &mdash; SYNTHETIC SANDBOX ONLY</div>
+
+    <div class="live-demo-controls">
+      <label for="live-demo-scenario-select">Scenario</label>
+      <select id="live-demo-scenario-select" aria-label="Select a scenario to run live"></select>
+      <button id="live-demo-start-button" type="button" disabled>Start Live Dataflow Demo</button>
+      <button id="live-demo-stop-button" type="button" disabled>Stop Live Demo</button>
+    </div>
+
+    <dl class="live-demo-status-grid" aria-live="polite">
+      <div>
+        <dt>Arming status</dt>
+        <dd id="live-demo-armed-badge" class="badge">&hellip;</dd>
+      </div>
+      <div>
+        <dt>Runner state</dt>
+        <dd id="live-demo-runner-badge" class="badge">NOT_STARTED</dd>
+      </div>
+      <div>
+        <dt>Business evidence</dt>
+        <dd id="live-demo-business-badge" class="badge">WAITING</dd>
+      </div>
+      <div>
+        <dt>Last confirmed cloud evidence</dt>
+        <dd id="live-demo-last-evidence">NOT_YET_AVAILABLE</dd>
+      </div>
+      <div>
+        <dt>Auto-stop in</dt>
+        <dd id="live-demo-countdown">&mdash;</dd>
+      </div>
+    </dl>
+
+    <p id="live-demo-message" class="rail-hint" role="status"></p>
+    <p class="disclaimer">
+      A live demo starts a billable streaming job. Use Stop Live Demo immediately
+      after presenting. Dataflow worker provisioning can take several minutes --
+      no synthetic event is published until the runner confirms RUNNING.
+    </p>
+  </section>
+
+  <section class="evidence-banner" aria-label="Real Dataflow Evidence status">
+    <div class="evidence-banner-title">REAL DATAFLOW EVIDENCE</div>
+    <dl class="evidence-banner-grid">
+      <div>
+        <dt>Data source</dt>
+        <dd id="evidence-data-source">&hellip;</dd>
+      </div>
+      <div>
+        <dt>Environment</dt>
+        <dd>SYNTHETIC SANDBOX ONLY</dd>
+      </div>
+      <div>
+        <dt>Dashboard mode</dt>
+        <dd id="evidence-mode-badge" class="badge" aria-live="polite">&hellip;</dd>
+      </div>
+      <div>
+        <dt>Last backend refresh</dt>
+        <dd id="evidence-last-refresh">&hellip;</dd>
+      </div>
+    </dl>
+    <p class="disclaimer">
+      This dashboard displays only synthetic, aggregate-safe pipeline evidence.
+      No Cyberbiz, customer, merchant, order, or production data is connected.
+    </p>
+  </section>
+
+  <div class="evidence-controls">
+    <label for="evidence-run-select">Run</label>
+    <select id="evidence-run-select" aria-label="Select a known run"></select>
+    <button id="evidence-refresh-button" type="button">Refresh evidence</button>
+    <span id="evidence-waiting-badge" class="badge hidden" aria-live="polite">WAITING_FOR_CLOUD_EVIDENCE</span>
+
+    <span class="replay-controls">
+      <button id="replay-button" type="button" disabled>Replay actual event evidence</button>
+      <label for="replay-speed">Speed</label>
+      <select id="replay-speed" aria-label="Replay presentation speed">
+        <option value="1">1x</option>
+        <option value="2">2x</option>
+        <option value="4">4x</option>
+      </select>
+      <span id="replay-badge" class="badge hidden" aria-live="polite">HISTORICAL REPLAY</span>
+    </span>
+  </div>
+  <p class="rail-hint">
+    Replay mode visualizes the real recorded event sequence. Playback speed
+    changes presentation speed only. It does not replay or rerun Dataflow.
+  </p>
+  <p id="evidence-empty-state" class="empty-state hidden" role="status"></p>
+
+  <div class="evidence-workspace">
+    <aside class="explanation-rail" aria-label="Live explanation rail">
+      <h2>Live Explanation Rail</h2>
+      <div id="cloud-rail-entries" aria-live="polite">
+        <p class="rail-hint">Select a run to load its real telemetry evidence.</p>
+      </div>
+    </aside>
+
+    <section class="evidence-canvas" aria-label="Real pipeline evidence canvas">
+      <h2>Real Pipeline Evidence Canvas</h2>
+      <div class="canvas-flow" id="canvas-flow"></div>
+      <div class="canvas-branch">
+        <span class="canvas-branch-arrow">Validate &rarr;</span>
+        <div class="canvas-stage" id="canvas-invalid-branch" data-status="NOT_YET_OBSERVED">
+          <div class="canvas-stage-name">Invalid Aggregate Summary</div>
+          <div class="canvas-stage-status">NOT_YET_OBSERVED</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="runner-inspector" aria-label="Runner and metrics inspector">
+      <h2>Runner / Metrics Inspector</h2>
+
+      <section aria-labelledby="runner-meta-heading">
+        <h3 id="runner-meta-heading">A. Dataflow Runner Metadata</h3>
+        <table class="kv-table" id="runner-meta-table"></table>
+        <a id="open-dataflow-job" class="hidden" href="#" target="_blank" rel="noopener noreferrer">
+          Open native Dataflow job
+        </a>
+        <p class="rail-hint">
+          In that native Google Cloud page, look for the job graph step
+          named <code>EncryptPiiWithSha256</code> &mdash; that's the real
+          Dataflow unit that hashes the mock PII value in flight, confirmed
+          by Google's own UI, before <code>WriteSha256HashToBigQuery</code>
+          persists only the hash.
+        </p>
+        <p id="runner-meta-empty" class="empty-state hidden" role="status"></p>
+      </section>
+
+      <section aria-labelledby="dataflow-metrics-heading">
+        <h3 id="dataflow-metrics-heading">B. Actual Custom Pipeline Metrics</h3>
+        <p class="rail-hint">Namespace: <code>sandbox_beam_demo</code></p>
+        <table class="kv-table" id="dataflow-metrics-table"></table>
+        <p id="dataflow-metrics-empty" class="empty-state hidden" role="status"></p>
+      </section>
+
+      <section aria-labelledby="business-summary-heading">
+        <h3 id="business-summary-heading">C. Business Output Summary</h3>
+        <div class="split-cards">
+          <div class="mini-card">
+            <div class="mini-card-title">Runner State</div>
+            <div id="runner-state-value" class="mini-card-value">&hellip;</div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-card-title">Business Metric Outcome</div>
+            <div id="business-outcome-value" class="mini-card-value">&hellip;</div>
+          </div>
+        </div>
+        <table class="kv-table" id="business-summary-table"></table>
+      </section>
+    </aside>
+  </div>
+
+  <div class="evidence-bottom-row">
+    <section class="evidence-timeline" aria-label="Real event evidence timeline">
+      <h2>Real Event Evidence Timeline</h2>
+      <table class="timeline-table" id="cloud-timeline-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Stage</th>
+            <th>Event Type</th>
+            <th>Count Delta</th>
+            <th>Status</th>
+            <th>Reason</th>
+            <th>Actual Event Time</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <section class="evidence-bigquery-output" aria-label="BigQuery aggregate output">
+      <h2>ACTUAL BIGQUERY OUTPUT</h2>
+      <table class="kv-table" id="cloud-metrics-table"></table>
+    </section>
+    <section class="evidence-bigquery-output" aria-label="PII encryption-in-flight cloud evidence">
+      <h2>PII Encryption-in-Flight (real BigQuery)</h2>
+      <p class="rail-hint">
+        Two mock records rode through this real Dataflow job. Only their hash
+        landed in BigQuery &mdash; never the source value.
+      </p>
+      <table class="timeline-table hidden" id="cloud-pii-hash-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Kind</th>
+            <th>Algorithm</th>
+            <th>Hash (source value never persisted)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p id="cloud-pii-hash-empty" class="empty-state hidden" role="status"></p>
+    </section>
+  </div>
+</main>
+
+<!-- ========================= THROUGHPUT BENCHMARK ========================= -->
+<main class="cloud-layout hidden" id="benchmark-main-layout">
+  <section class="live-demo-panel" aria-label="Throughput Benchmark Control Panel">
+    <div class="live-demo-title">REAL DATAFLOW THROUGHPUT BENCHMARK &mdash; SYNTHETIC SANDBOX ONLY</div>
+
+    <div class="live-demo-controls">
+      <label for="benchmark-size-select">Payload size</label>
+      <select id="benchmark-size-select" aria-label="Select a payload size to benchmark">
+        <option value="1KB">1 KB</option>
+        <option value="10KB">10 KB</option>
+        <option value="20KB">20 KB</option>
+        <option value="50KB">50 KB</option>
+        <option value="100KB">100 KB</option>
+        <option value="1MB">1 MB</option>
+        <option value="2MB">2 MB</option>
+        <option value="5MB">5 MB</option>
+        <option value="10MB">10 MB</option>
+      </select>
+      <button id="benchmark-start-button" type="button" disabled>Start Throughput Benchmark</button>
+      <button id="benchmark-auto-button" type="button" disabled>Run Full Benchmark (Auto-Stop)</button>
+      <button id="benchmark-stop-button" type="button" disabled>Stop Benchmark</button>
+    </div>
+    <p class="rail-hint">
+      <b>Start Throughput Benchmark</b> leaves the job running after the result is confirmed, so
+      you can inspect it before stopping manually. <b>Run Full Benchmark (Auto-Stop)</b> does the
+      whole thing for you: submits the job, waits until every message's row is confirmed in
+      BigQuery, requests cancellation automatically, then the results table below refreshes with
+      the job's real total resource usage.
+    </p>
+
+    <dl class="live-demo-status-grid" aria-live="polite">
+      <div>
+        <dt>Arming status</dt>
+        <dd id="benchmark-armed-badge" class="badge">&hellip;</dd>
+      </div>
+      <div>
+        <dt>Runner state</dt>
+        <dd id="benchmark-runner-badge" class="badge">NOT_STARTED</dd>
+      </div>
+      <div>
+        <dt>Result</dt>
+        <dd id="benchmark-result-badge" class="badge">WAITING</dd>
+      </div>
+      <div>
+        <dt>Last confirmed cloud evidence</dt>
+        <dd id="benchmark-last-evidence">NOT_YET_AVAILABLE</dd>
+      </div>
+      <div>
+        <dt>Auto-stop in</dt>
+        <dd id="benchmark-countdown">&mdash;</dd>
+      </div>
+    </dl>
+
+    <p id="benchmark-message" class="rail-hint" role="status"></p>
+    <a id="benchmark-open-dataflow-job" class="hidden" href="#" target="_blank" rel="noopener noreferrer">
+      Open native Dataflow job
+    </a>
+    <p class="disclaimer">
+      A benchmark run starts a billable streaming job -- Pub/Sub &rarr; Validate &rarr; Encrypt
+      &rarr; BigQuery, no branching. Click <b>Stop Benchmark</b> promptly once the result below
+      is confirmed. Dataflow worker provisioning can take several minutes -- no benchmark message
+      is published until the runner confirms RUNNING.
+    </p>
+  </section>
+
+  <section class="live-demo-panel" aria-label="Throughput Benchmark Full Sweep">
+    <div class="live-demo-title">RUN FULL SWEEP &mdash; 1KB &rarr; 5MB, ONE BUTTON</div>
+    <div class="live-demo-controls">
+      <button id="benchmark-sweep-start-button" type="button" disabled>Run Full Sweep (1KB &rarr; 5MB)</button>
+      <button id="benchmark-sweep-stop-button" type="button" disabled>Stop Sweep</button>
+    </div>
+    <p class="rail-hint">
+      Runs 1KB, 10KB, 20KB, 50KB, 100KB, 1MB, 2MB, then 5MB, one real Dataflow job at a time
+      (auto-stopped as soon as each size's data is confirmed in BigQuery) &mdash; the exact same
+      real submit/wait/publish/verify/stop path as <b>Run Full Benchmark</b> above, just looped.
+      This submits <b>8 real, sequential billable jobs</b> and can take a while (each one includes
+      a real worker cold start). Click <b>Stop Sweep</b> at any point to cancel the size currently
+      running and halt the remaining sizes.
+    </p>
+    <dl class="live-demo-status-grid" aria-live="polite">
+      <div>
+        <dt>Sweep state</dt>
+        <dd id="benchmark-sweep-state-badge" class="badge">IDLE</dd>
+      </div>
+      <div>
+        <dt>Progress</dt>
+        <dd id="benchmark-sweep-progress">&mdash;</dd>
+      </div>
+    </dl>
+    <p id="benchmark-sweep-message" class="rail-hint" role="status"></p>
+  </section>
+
+  <section class="evidence-canvas" aria-label="Throughput Benchmark Data Flow">
+    <h2>Real Data Flow &mdash; step by step</h2>
+    <p class="rail-hint">
+      Every box below reflects a real, backend-confirmed fact (a real Dataflow job field, a real
+      Beam counter read off the running job, or a real BigQuery re-query) &mdash; never a
+      simulated timer. <b>ACTIVE</b> (pulsing) means currently in progress; <b>DONE</b> means
+      confirmed complete; a box stays <b>NOT_YET_OBSERVED</b> until there is real evidence for it.
+      The Validate/Encrypt counters can occasionally read higher than the message count &mdash;
+      Dataflow's "Exactly Once" mode can invoke a step more than once per message internally
+      (e.g. on worker retry), but only ever commits one final output per message downstream.
+    </p>
+    <div class="canvas-flow" id="benchmark-step-flow"></div>
+  </section>
+
+  <section class="evidence-timeline" aria-label="Throughput Benchmark Results">
+    <h2>Throughput Benchmark Results &mdash; real BigQuery + Dataflow evidence</h2>
+    <p class="rail-hint">
+      One real data point per payload size, computed from actual BigQuery rows plus a real,
+      read-only Dataflow job read. Re-running a size replaces its row below with the latest run.
+      <b>Time to Result (ms)</b> is the real, backend-measured wall-clock time from the moment
+      Start was pressed to the first moment BigQuery confirmed every row had landed (for an
+      auto-stopped run, this is also the first moment the runner state moved to STOPPING).
+    </p>
+    <table class="timeline-table hidden" id="benchmark-results-table">
+      <thead>
+        <tr>
+          <th>Size</th>
+          <th>Messages</th>
+          <th>Time to Result (ms)</th>
+          <th>Avg E2E Latency (ms)</th>
+          <th>Throughput (msg/s)</th>
+          <th>Throughput (MB/s)</th>
+          <th>Workers</th>
+          <th>vCPU</th>
+          <th>Memory (GB)</th>
+          <th>Est. Cost (USD)</th>
+          <th>Runner State</th>
+          <th>Job</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p id="benchmark-results-empty" class="empty-state hidden" role="status"></p>
+    <p class="disclaimer" id="benchmark-results-disclaimer"></p>
+  </section>
+</main>
+
+<!-- ========================= LANGUAGE BENCHMARK ========================= -->
+<main class="cloud-layout hidden" id="language-benchmark-main-layout">
+  <section class="live-demo-panel" aria-label="Language Benchmark Control Panel">
+    <div class="live-demo-title">REAL DATAFLOW LANGUAGE BENCHMARK &mdash; SYNTHETIC SANDBOX ONLY</div>
+    <p class="rail-hint">
+      The same fixed-size, fixed-count synthetic workload (Pub/Sub &rarr; Validate &rarr; Encrypt
+      SHA-256 &rarr; BigQuery), run once each via the Beam <b>Python</b>, <b>Java</b>, and
+      <b>Go</b> SDKs (all pinned to Beam 2.74.0) &mdash; three separate real Dataflow jobs, run one
+      at a time, so real elapsed time / vCPU / memory / cost can be compared side by side below.
+      Each run auto-stops as soon as its result is confirmed in BigQuery.
+    </p>
+
+    <div class="live-demo-controls">
+      <button id="language-benchmark-python-button" type="button" disabled>Run Python Benchmark</button>
+      <button id="language-benchmark-java-button" type="button" disabled>Run Java Benchmark</button>
+      <button id="language-benchmark-go-button" type="button" disabled>Run Go Benchmark</button>
+      <button id="language-benchmark-stop-button" type="button" disabled>Stop Benchmark</button>
+    </div>
+
+    <dl class="live-demo-status-grid" aria-live="polite">
+      <div>
+        <dt>Arming status</dt>
+        <dd id="language-benchmark-armed-badge" class="badge">&hellip;</dd>
+      </div>
+      <div>
+        <dt>Running language</dt>
+        <dd id="language-benchmark-language-badge" class="badge">&mdash;</dd>
+      </div>
+      <div>
+        <dt>Runner state</dt>
+        <dd id="language-benchmark-runner-badge" class="badge">NOT_STARTED</dd>
+      </div>
+      <div>
+        <dt>Result</dt>
+        <dd id="language-benchmark-result-badge" class="badge">WAITING</dd>
+      </div>
+      <div>
+        <dt>Last confirmed cloud evidence</dt>
+        <dd id="language-benchmark-last-evidence">NOT_YET_AVAILABLE</dd>
+      </div>
+      <div>
+        <dt>Auto-stop in</dt>
+        <dd id="language-benchmark-countdown">&mdash;</dd>
+      </div>
+    </dl>
+
+    <p id="language-benchmark-message" class="rail-hint" role="status"></p>
+    <a id="language-benchmark-open-dataflow-job" class="hidden" href="#" target="_blank" rel="noopener noreferrer">
+      Open native Dataflow job
+    </a>
+    <p class="disclaimer">
+      Each button starts a billable streaming job -- Pub/Sub &rarr; Validate &rarr; Encrypt &rarr;
+      BigQuery, no branching. It auto-stops once the result below is confirmed, but Dataflow worker
+      provisioning can take several minutes first -- no benchmark message is published until the
+      runner confirms RUNNING. Only one language runs at a time (sequential by design).
+    </p>
+  </section>
+
+  <section class="evidence-timeline" aria-label="Language Benchmark Results">
+    <h2>Language Benchmark Results &mdash; real BigQuery + Dataflow evidence</h2>
+    <p class="rail-hint">
+      One real data point per language, computed from actual BigQuery rows plus a real, read-only
+      Dataflow job read. Re-running a language replaces its row below with the latest run.
+      <b>Time to Result (ms)</b> is the real, backend-measured wall-clock time from the moment the
+      button was pressed to the first moment BigQuery confirmed every row had landed (also the
+      first moment the runner state moved to STOPPING, since every run here auto-stops). Compare
+      the columns yourself to judge which language performed best for this workload &mdash; this
+      table does not compute or highlight an automatic "winner".
+    </p>
+    <table class="timeline-table hidden" id="language-benchmark-results-table">
+      <thead>
+        <tr>
+          <th>Language</th>
+          <th>Messages</th>
+          <th>Time to Result (ms)</th>
+          <th>Avg E2E Latency (ms)</th>
+          <th>Throughput (msg/s)</th>
+          <th>Throughput (MB/s)</th>
+          <th>Workers</th>
+          <th>vCPU</th>
+          <th>Memory (GB)</th>
+          <th>Est. Cost (USD)</th>
+          <th>Runner State</th>
+          <th>Job</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p id="language-benchmark-results-empty" class="empty-state hidden" role="status"></p>
+    <p class="disclaimer" id="language-benchmark-results-disclaimer"></p>
+  </section>
+</main>
+
+<!-- ========================= CONTINUOUS QUERY DEMO ========================= -->
+<main class="cloud-layout hidden" id="continuous-query-main-layout">
+  <section class="live-demo-panel" aria-label="Continuous Query Demo Control Panel">
+    <div class="live-demo-title">REAL BIGQUERY CONTINUOUS QUERY DEMO &mdash; SYNTHETIC SANDBOX ONLY</div>
+    <p class="rail-hint">
+      <b>This tab deliberately shows the OPPOSITE pattern from every other tab in this dashboard.</b>
+      A BigQuery Continuous Query reads <i>from</i> an existing table (via <code>APPENDS()</code>),
+      so the raw mock value must land in real, queryable BigQuery storage <b>first</b>, and only
+      gets hashed afterward by a second write &mdash; unlike the PII Encryption-in-Flight demo (Local
+      DirectRunner Evidence tab), where the raw value is hashed in worker memory and never reaches
+      any sink. This tab exists purely to demonstrate why a Continuous Query is not a substitute
+      for in-flight encryption when the raw value itself must never touch storage.
+    </p>
+
+    <div class="live-demo-controls">
+      <button id="continuous-query-start-button" type="button" disabled>Run Continuous Query Demo</button>
+      <button id="continuous-query-stop-button" type="button" disabled>Stop</button>
+    </div>
+
+    <dl class="live-demo-status-grid" aria-live="polite">
+      <div>
+        <dt>Arming status</dt>
+        <dd id="continuous-query-armed-badge" class="badge">&hellip;</dd>
+      </div>
+      <div>
+        <dt>Query state</dt>
+        <dd id="continuous-query-state-badge" class="badge">NOT_STARTED</dd>
+      </div>
+      <div>
+        <dt>Result</dt>
+        <dd id="continuous-query-result-badge" class="badge">WAITING</dd>
+      </div>
+      <div>
+        <dt>Last confirmed cloud evidence</dt>
+        <dd id="continuous-query-last-evidence">NOT_YET_AVAILABLE</dd>
+      </div>
+      <div>
+        <dt>Auto-stop in</dt>
+        <dd id="continuous-query-countdown">&mdash;</dd>
+      </div>
+    </dl>
+
+    <p id="continuous-query-message" class="rail-hint" role="status"></p>
+    <a id="continuous-query-open-job" class="hidden" href="#" target="_blank" rel="noopener noreferrer">
+      Open real BigQuery job
+    </a>
+    <p class="disclaimer">
+      This demo submits a real BigQuery Continuous Query job against a real Enterprise-edition
+      capacity reservation (billed only while active, ~1 slot for this tiny workload) and writes
+      a batch of 20 real mock records (matching the Language Benchmark tab's message count) to a
+      real BigQuery table. It auto-stops the moment every hashed row is confirmed. A backend
+      watchdog force-cancels it after
+      <code>CONTINUOUS_QUERY_MAX_RUNTIME_MINUTES</code> regardless.
+    </p>
+  </section>
+
+  <section class="evidence-canvas" aria-label="Continuous Query Data Flow Diagram">
+    <h2>Real Data Flow &mdash; step by step</h2>
+    <p class="rail-hint">
+      Every box below reflects a real, backend-confirmed fact (a real BigQuery job state, or a
+      real re-query of a real table) &mdash; never a simulated timer. <b>ACTIVE</b> (pulsing) means
+      currently in progress; <b>DONE</b> means confirmed complete; a box stays
+      <b>NOT_YET_OBSERVED</b> until there is real evidence for it.
+    </p>
+    <div class="canvas-flow" id="continuous-query-step-flow"></div>
+  </section>
+
+  <section class="evidence-timeline" aria-label="Continuous Query Demo Evidence">
+    <h2>Real Evidence &mdash; raw landing row and hashed result, side by side</h2>
+    <p class="rail-hint">
+      The <b>Raw (as landed)</b> column deliberately shows the mock value exactly as it sits in
+      real BigQuery storage right now &mdash; that landing is the whole point of this demo. Compare
+      it to the <b>Hash</b> column, computed afterward by the continuous query.
+    </p>
+    <table class="timeline-table hidden" id="continuous-query-evidence-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Run</th>
+          <th>Kind</th>
+          <th>Raw (as landed in BigQuery)</th>
+          <th>Landed At</th>
+          <th>Hash Algorithm</th>
+          <th>Hash Value</th>
+          <th>Hashed At</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p id="continuous-query-evidence-empty" class="empty-state hidden" role="status"></p>
+  </section>
+
+  <section class="evidence-timeline" aria-label="Continuous Query vs Python Beam Comparison">
+    <h2>This Run vs. Python Beam (Language Benchmark tab)</h2>
+    <p class="rail-hint">
+      Reuses the Language Benchmark tab's already-collected real Python data point &mdash; never
+      re-run from here. <b>Elapsed time</b> (wall-clock, click to confirmed result) is directly
+      comparable across rows. <b>Resource usage</b> is shown in each engine's own native unit and
+      is <i>not</i> converted between them: Dataflow reports vCPU + memory; BigQuery reports slot-
+      milliseconds (its own definition of compute capacity, roughly analogous to a virtual CPU,
+      but not a strict equivalent).
+    </p>
+    <table class="timeline-table hidden" id="continuous-query-comparison-table">
+      <thead>
+        <tr>
+          <th>Approach</th>
+          <th>Messages</th>
+          <th>Time to Result</th>
+          <th>Resource Usage (native unit)</th>
+          <th>Raw Value Ever Persisted?</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p id="continuous-query-comparison-empty" class="empty-state hidden" role="status"></p>
+    <p class="disclaimer" id="continuous-query-disclaimer"></p>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>

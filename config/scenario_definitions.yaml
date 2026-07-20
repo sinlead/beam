@@ -1,0 +1,58 @@
+# Human-readable reference for the four deterministic sandbox scenarios.
+#
+# This file documents the same scenarios implemented in code (source of
+# truth: shared/synthetic_events.py and shared/scenario_models.py). It is
+# not parsed at runtime -- it exists so the scenario set can be reviewed
+# without reading Python.
+
+scenarios:
+  - name: healthy_shadow_run
+    title: "Healthy Shadow Run"
+    synthetic_shop_id: 90001
+    metric_date: "2026-07-01"
+    expected:
+      sessions_count: 2400
+      order_count: 43
+      revenue: "12061.50"
+      average_order_value: "280.50"
+      conversion_rate: "0.0179166667"
+      registered_members: 6
+      invalid_record_count: 0
+      reconciliation_status: FULL_MATCH
+
+  - name: validation_rejection
+    title: "Validation Rejection"
+    synthetic_shop_id: 90002
+    metric_date: "2026-07-02"
+    notes: "Includes a duplicate synthetic session-day key."
+    expected:
+      invalid_reason: DUPLICATE_SESSION_DAY
+      invalid_record_count: 1
+      run_state: COMPLETED_WITH_VALIDATION_WARNING
+      reconciliation_status: FULL_MATCH
+
+  - name: order_filter_exclusions
+    title: "Order Filter Exclusions"
+    synthetic_shop_id: 90003
+    metric_date: "2026-07-03"
+    notes: >
+      Includes synthetic orders excluded for: cancelled status,
+      unsupported return status, non-eligible user marker.
+    expected:
+      orders_dbt_compatible: 10
+      orders_excluded: 3
+
+  - name: reconciliation_mismatch
+    title: "Reconciliation Mismatch"
+    synthetic_shop_id: 90004
+    metric_date: "2026-07-04"
+    notes: >
+      SIMULATED MISMATCH: the pipeline processes its synthetic input
+      correctly. The dashboard compares the actual computed order_count
+      against a separately defined synthetic reporting contract that is
+      deliberately off by exactly one order. This is an intentionally
+      constructed sandbox scenario, not a real production mismatch.
+    expected:
+      actual_order_count: 15
+      expected_reporting_contract_order_count: 14
+      reconciliation_status: SIMULATED_MISMATCH

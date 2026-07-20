@@ -1,0 +1,14 @@
+# Direct dependencies for the Beam / Dataflow sandbox.
+# Exact installed versions (transitive included) are pinned in requirements.lock.txt.
+# Installed and verified against Python 3.12.6 in .venv.
+
+apache-beam[gcp]==2.74.0
+fastapi==0.139.0
+uvicorn[standard]==0.50.2
+google-cloud-pubsub==2.39.0
+google-cloud-bigquery==3.42.1
+google-cloud-storage==3.12.0
+pydantic==2.13.4
+python-dotenv==1.2.2
+pytest==9.1.1
+httpx==0.28.1

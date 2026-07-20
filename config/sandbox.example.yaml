@@ -1,0 +1,29 @@
+# Example sandbox configuration reference (documentation only).
+#
+# This file is NOT loaded by any code in this project -- actual
+# configuration is read from environment variables / a local .env file
+# (see .env.example and app/settings.py). This YAML file exists purely to
+# give a single readable picture of what a future sandbox deployment's
+# configuration would look like, with placeholders only.
+
+sandbox:
+  gcp_project_id: "<GCP_PROJECT_ID>"
+  gcp_region: "<GCP_REGION>"
+  gcs_bucket: "<SANDBOX_BUCKET>"
+
+pubsub:
+  input_topic: "sandbox-synthetic-events"
+  input_subscription: "sandbox-synthetic-events-sub"
+  telemetry_topic: "sandbox-pipeline-telemetry"
+  telemetry_subscription: "sandbox-dashboard-telemetry-sub"
+
+bigquery:
+  dataset: "beam_sandbox_demo"
+  metrics_table: "demo_metrics"
+  run_events_table: "demo_run_events"
+  pii_hash_table: "demo_pii_hash_events"  # optional -- see BQ_PII_HASH_TABLE in .env.example
+
+cloud_gates:
+  enable_cloud_mode: false
+  execute_cloud_pipeline: false
+  confirm_synthetic_sandbox_only: ""  # must be exactly I_CONFIRM_SYNTHETIC_SANDBOX_ONLY

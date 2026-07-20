@@ -1,0 +1,27 @@
+.venv/
+.env
+.env.*
+!.env.example
+runtime/*
+!runtime/.gitkeep
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.log
+*.jsonl
+*.sqlite
+.idea/
+.vscode/
+
+# --- pipeline-java/ (Maven build output) -----------------------------------
+pipeline-java/target/
+
+# --- pipeline-go/ (compiled binaries -- go.mod/go.sum are kept) ------------
+pipeline-go/languagebenchmark
+pipeline-go/languagebenchmark.exe
+pipeline-go/cmd/languagebenchmark/languagebenchmark
+pipeline-go/cmd/languagebenchmark/languagebenchmark.exe

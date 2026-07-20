@@ -1,0 +1,13 @@
+[project]
+name = "beam-dataflow-sandbox"
+version = "0.1.0"
+description = "Synthetic-only Apache Beam / Google Cloud Dataflow sandbox demo. Not connected to Cyberbiz."
+requires-python = ">=3.11"
+readme = "README.md"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.setuptools]
+py-modules = []
