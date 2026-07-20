@@ -19,7 +19,7 @@ import apache_beam as beam
 from apache_beam.pvalue import TaggedOutput
 
 from pipeline.event_schema import (
-    METRICS_NAMESPACE,st
+    METRICS_NAMESPACE,
     REASON_INVALID_AMOUNT,
     REASON_INVALID_DATE,
     REASON_INVALID_SESSION_COUNT,
