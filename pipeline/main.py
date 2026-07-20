@@ -5,7 +5,6 @@ Logical stages (see README.md for the full architecture diagram):
 
     Read synthetic events
       -> Parse and normalize
-      -> Split off PII encryption-demo records (event_type == "pii_demo")
       -> Validate
       -> invalid aggregate telemetry branch
       -> split session / order / customer event types
@@ -15,12 +14,6 @@ Logical stages (see README.md for the full architecture diagram):
       -> Semantic x1-x6-style metric output
       -> Sanitized telemetry events
       -> Safe sinks
-
-    The PII encryption-demo branch (pipeline.pii_hash_demo) is split off
-    immediately after parsing, before Validate, so it can never affect the
-    four scenarios' validation, filtering, aggregation, or metrics. It
-    hashes its mock sensitive value and drops the source value before it
-    reaches any sink.
 """
 from __future__ import annotations
 
@@ -45,8 +38,6 @@ from pipeline.aggregation import (
 )
 from pipeline.order_filter import OrderFilter
 from pipeline.parsing import ParseNormalize
-from pipeline.pii_hash import DEFAULT_DEMO_HMAC_KEY
-from pipeline.pii_hash_demo import PiiHashDemo, SplitPiiDemo
 from pipeline.validation import Validate
 
 _EVENT_TYPE_ORIGIN = {
@@ -70,26 +61,16 @@ class TagEligibleOriginDoFn(beam.DoFn):
         yield tag_origin(event, origin)
 
 
-def build_pipeline(
-    raw_messages: beam.PCollection,
-    *,
-    pii_hmac_key: str = DEFAULT_DEMO_HMAC_KEY,
-) -> dict[str, beam.PCollection]:
+def build_pipeline(raw_messages: beam.PCollection) -> dict[str, beam.PCollection]:
     """Wires the shared transform graph onto a PCollection of raw JSON strings.
 
-    Returns a dict with PCollections for ``metrics``, ``telemetry``,
-    ``invalid_summary``, and ``pii_hash_demo`` -- the only four sanctioned
-    outputs of this pipeline. Callers (local demo script or future cloud
-    submission) are responsible for attaching sinks.
+    Returns a dict with PCollections for ``metrics``, ``telemetry``, and
+    ``invalid_summary`` -- the only three sanctioned outputs of this
+    pipeline. Callers (local demo script or cloud submission) are
+    responsible for attaching sinks.
     """
     parsed = raw_messages | "ParseNormalize" >> ParseNormalize()
-    # These two step names are deliberately literal/obvious: they are what
-    # shows up as named boxes in the real Dataflow job graph in the GCP
-    # Console, so "encryption happens inside this Dataflow pipeline" is
-    # visible there, not just asserted in this dashboard.
-    split = parsed.parsed | "IsolateMockPiiForEncryption" >> SplitPiiDemo()
-    validated = split.standard | "Validate" >> Validate()
-    pii_hash_demo = split.pii_demo | "EncryptPiiWithSha256" >> PiiHashDemo(hmac_key=pii_hmac_key)
+    validated = parsed.parsed | "Validate" >> Validate()
 
     filtered = validated.valid | "OrderFilter" >> OrderFilter()
 
@@ -115,7 +96,6 @@ def build_pipeline(
         "metrics": outcomes.metrics,
         "telemetry": outcomes.telemetry,
         "invalid_summary": outcomes.invalid_summary,
-        "pii_hash_demo": pii_hash_demo,
         # Exposed for tests/debugging only, never written to a sink directly.
         "unparseable": parsed.unparseable,
     }
@@ -147,10 +127,9 @@ def run_local(*, input_jsonl: Path, output_dir: Path) -> None:
     """Runs the full sandbox pipeline locally with DirectRunner.
 
     Reads synthetic events from ``input_jsonl`` (one JSON object per line)
-    and writes ``metrics.jsonl``, ``telemetry.jsonl``,
-    ``invalid_summary.json``, and ``pii_hash_demo.jsonl`` under
-    ``output_dir``. Never touches any cloud API, credential, or network
-    resource.
+    and writes ``metrics.jsonl``, ``telemetry.jsonl``, and
+    ``invalid_summary.json`` under ``output_dir``. Never touches any cloud
+    API, credential, or network resource.
     """
     # flags=[] is required: without it, PipelineOptions parses sys.argv,
     # which under pytest/uvicorn/etc. contains unrelated host-process args.
@@ -166,9 +145,6 @@ def run_local(*, input_jsonl: Path, output_dir: Path) -> None:
         _write_jsonl_sink(outcomes["telemetry"], output_dir / "telemetry.jsonl", "Telemetry")
         _write_jsonl_sink(
             outcomes["invalid_summary"], output_dir / "invalid_summary.json", "InvalidSummary"
-        )
-        _write_jsonl_sink(
-            outcomes["pii_hash_demo"], output_dir / "pii_hash_demo.jsonl", "PiiHashDemo"
         )
 
 
@@ -222,8 +198,6 @@ def run_cloud(
     max_num_workers: int = 1,
     job_name: str | None = None,
     service_account_email: str | None = None,
-    pii_hash_table: str | None = None,
-    pii_hmac_key: str = DEFAULT_DEMO_HMAC_KEY,
 ) -> dict[str, str]:
     """Submits the real, gated DataflowRunner streaming job.
 
@@ -237,12 +211,6 @@ def run_cloud(
     live-demo control plane always supplies both explicitly (a
     deterministic sandbox-* job name and the dedicated sandbox worker
     service account -- never a browser-supplied value).
-
-    ``pii_hash_table`` is optional and defaults to ``None``: the PII
-    encryption-demo branch always runs as part of this same pipeline, but
-    is only written to BigQuery if a table is explicitly configured
-    (``BQ_PII_HASH_TABLE``). Leaving it unset keeps every existing cloud
-    behavior identical to before this branch existed.
     """
     from apache_beam.io.gcp.bigquery import BigQueryDisposition, WriteToBigQuery
     from apache_beam.io.gcp.pubsub import ReadFromPubSub, WriteToPubSub
@@ -273,7 +241,7 @@ def run_cloud(
     pipeline = beam.Pipeline(options=pipeline_options)
     raw_messages = pipeline | "ReadFromPubSub" >> ReadFromPubSub(subscription=input_subscription)
     windowed = _apply_streaming_window(raw_messages)
-    outcomes = build_pipeline(windowed, pii_hmac_key=pii_hmac_key)
+    outcomes = build_pipeline(windowed)
 
     (
         outcomes["metrics"]
@@ -300,16 +268,6 @@ def run_cloud(
             create_disposition=BigQueryDisposition.CREATE_NEVER,
         )
     )
-    if pii_hash_table:
-        (
-            outcomes["pii_hash_demo"]
-            | "WriteSha256HashToBigQuery"
-            >> WriteToBigQuery(
-                table=pii_hash_table,
-                write_disposition=BigQueryDisposition.WRITE_APPEND,
-                create_disposition=BigQueryDisposition.CREATE_NEVER,
-            )
-        )
 
     result = pipeline.run()
     return {"job_id": result.job_id(), "job_name": job_name}

@@ -51,8 +51,6 @@ REQUIRED_FILES = [
     "pipeline/metrics.py",
     "pipeline/sinks.py",
     "pipeline/run_manifest.py",
-    "pipeline/pii_hash.py",
-    "pipeline/pii_hash_demo.py",
     "shared/synthetic_events.py",
     "shared/scenario_models.py",
     "shared/safety.py",

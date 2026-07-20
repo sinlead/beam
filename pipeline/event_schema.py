@@ -17,7 +17,6 @@ STAGE_FILTER = "FILTER"
 STAGE_AGGREGATE = "AGGREGATE"
 STAGE_METRICS = "METRICS"
 STAGE_RECONCILIATION = "RECONCILIATION"
-STAGE_PII_HASH = "PII_HASH"
 
 ALLOWED_STAGES = frozenset(
     {
@@ -28,7 +27,6 @@ ALLOWED_STAGES = frozenset(
         STAGE_AGGREGATE,
         STAGE_METRICS,
         STAGE_RECONCILIATION,
-        STAGE_PII_HASH,
     }
 )
 
@@ -89,19 +87,6 @@ RUN_STATE_FAILED = "FAILED"
 #: Reconciliation outcomes surfaced on the metric row.
 RECONCILIATION_FULL_MATCH = "FULL_MATCH"
 RECONCILIATION_SIMULATED_MISMATCH = "SIMULATED_MISMATCH"
-
-#: Event type used to route mock PII encryption-demo records off the
-#: normal session/order/customer/run_marker path, before STAGE_VALIDATE,
-#: so they can never affect the four scenarios' metrics or tests.
-EVENT_TYPE_PII_DEMO = "pii_demo"
-
-#: The two mock sensitive-value "kinds" the PII hash demo illustrates.
-#: Values only (never used as a dict key), so they never trip
-#: shared.safety's forbidden-key substring scan.
-PII_KIND_PHONE_NUMBER = "phone_number"
-PII_KIND_PERSON_NAME = "person_name"
-
-ALLOWED_PII_KINDS = frozenset({PII_KIND_PHONE_NUMBER, PII_KIND_PERSON_NAME})
 
 #: Logical x1-x6 sandbox metric mapping. Documented here as the single
 #: source of truth: this is demo/sandbox semantics, not Cyberbiz
